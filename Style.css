@@ -1,0 +1,399 @@
+/* ============ Base / Reset ============ */
+html, body {
+  padding: 0;
+  margin: 0;
+  background-color: #14161c;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  font-family: sans-serif;
+  color: #eaeaea;
+}
+
+a {
+  color: inherit;
+}
+
+/* ============ Hero ============ */
+.hero {
+  background-color: #f37429;
+  color: #fff;
+  padding: 50px 30px;
+  text-align: center;
+  position: relative;
+  background: linear-gradient(to top, hwb(0 5% 12%), #ff9d1f);
+  margin-bottom: 15px;
+}
+
+.hero:before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 10px;
+  background: linear-gradient(to left, yellow, red);
+}
+
+.hero:after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 10px;
+  background: linear-gradient(to right, red, yellow);
+}
+
+.hero h1 {
+  font-weight: normal;
+  font-size: 2.5rem;
+  margin: 0;
+}
+
+.hero h2 {
+  font-weight: normal;
+  font-size: 1.2rem;
+  margin: 10px 0 0;
+}
+
+.hero.small-hero {
+  padding: 30px 20px;
+}
+
+.hero.small-hero h1 {
+  font-size: 1.8rem;
+}
+
+.filter-nav {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.filter-nav a {
+  text-decoration: none;
+  padding: 9px 14px;
+  color: #ff9d1f;
+  border: 1px solid #ac4c14;
+  margin: 6px;
+  border-radius: 70px;
+  font-size: 0.95rem;
+}
+
+.filter-nav a.active {
+  background-color: #f37429;
+  color: #fff;
+  border-color: #f37429
+}
+
+.anime {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 18px;
+  padding: 15px;
+}
+
+.anime-card {
+  background-color: #1e2129;
+  border-radius: 15px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  text-decoration: none;
+  color: #eaeaea;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+  border: 1px solid #2a2e38;
+}
+
+.anime-card-photo {
+  overflow: hidden;
+}
+
+.anime-card-photo img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 2/3;
+  object-fit: cover;
+  transition: transform 0.3s ease-in-out;
+}
+
+@media (hover: hover) {
+  .anime-card{
+    transition: transform 0.3s ease,box-shadow 0.3s ease;
+  }
+
+  .anime-card:hover{
+    transform: translateY(-6px);
+    box-shadow:0 10px 20px rgba(0,0,0,0.5);
+  }
+
+  .anime-card:hover.anime-card-photo img{
+    transform: scale(1.1);
+    filter:brightness(1.1)
+  }
+}
+
+.anime-card-text {
+  padding: 16px 18px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.anime-card-text h3 {
+  margin: 0;
+  font-weight: normal;
+  font-size: 1.3rem;
+  color: #fff;
+}
+
+.anime-card-text small {
+  color: #4dd4d4;
+  margin-top: 4px;
+}
+
+.anime-card-text p.description {
+  margin: 0.8rem 0;
+  padding: 0;
+  line-height: 1.5;
+  font-size: 0.92rem;
+  flex: 1;
+  color: #b8bcc6;
+}
+
+.primary-btn {
+  background: linear-gradient(hwb(39 17% 6%), hwb(79 14% 1%));
+  padding: 10px;
+  border-radius: 70px;
+  color: white;
+  text-decoration: none;
+  text-align: center;
+  display: inline-block;
+  align-self: flex-start;
+  margin-top: 8px;
+}
+
+.primary-btn:hover {
+  background: linear-gradient(hwb(58 7% 13%), hwb(300 14% 1%));
+}
+
+.download-btn {
+  margin: 15px 0;
+  border: none;
+  cursor: pointer;
+}
+
+.contact-info {
+  font-size: 0.9rem;
+  line-height: 1.6;
+  color: #eaeaea;
+  margin: 0 0 12px;
+}
+
+/* ============ Watch page ============ */
+.watch-wrap {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 15px;
+}
+
+.player-box {
+  background: #000;
+  border-radius: 15px;
+  overflow: hidden;
+  margin-bottom: 15px;
+}
+
+.player-box video {
+  display: block;
+  width: 100%;
+  max-height: 60vh;
+  background: #000;
+}
+
+.now-playing {
+  color: #fff;
+  background: #111;
+  margin: 0;
+  padding: 10px 15px;
+  font-size: 0.95rem;
+}
+
+.season-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 15px;
+}
+
+.season-tabs button {
+  padding: 8px 16px;
+  border-radius: 70px;
+  border: 1px solid #ac4c14;
+  background: #1e2129;
+  color: #ff9df1;
+  font-size: 0.9rem;
+}
+
+.season-tabs button.active {
+  background: #f37429;
+  color: #fff;
+  border-color:#f37429;
+}
+
+.episode-list {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+
+.episode-list button {
+  text-align: left;
+  padding: 14px 16px;
+  border-radius: 12px;
+  border: 1px solid #2a2e38;
+  background: #1e2129;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+  font-size: 1rem;
+}
+
+.episode-list button.active {
+  background: #f37429;
+  color: #fff;
+  border-color: #f37429;
+}
+
+.back-link {
+  text-align: center;
+  padding: 10px 15px 30px;
+}
+
+.back-link a {
+  text-decoration: none;
+  color: #ac4c14;
+  font-weight: bold;
+}
+
+.not-found {
+  text-align: center;
+  padding: 30px 15px;
+  color: #eaeaea;
+}
+
+/* ============ About section ============ */
+.about {
+  max-width: 800px;
+  margin: 30px auto;
+  padding: 0 20px;
+  text-align: center;
+}
+
+.about h2 {
+  font-weight: normal;
+  color: #ff9d1f;
+}
+
+.about p {
+  line-height: 1.6;
+  color: #b8bcc6;
+}
+
+.site-footer {
+  background-color: #0d0e12;
+  color: #fff;
+  padding: 30px 20px;
+  margin-top: 30px;
+  text-align: center;
+  border-top: 1px solid #2a2e38;
+}
+
+.site-footer h2 {
+  font-weight: normal;
+  margin-top: 0;
+  color: #ff9d1f;
+}
+
+.site-footer form {
+  max-width: 400px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  text-align: left;
+}
+
+.site-footer label {
+  font-size: 0.9rem;
+}
+
+.site-footer input,
+.site-footer textarea {
+  padding: 10px;
+  border-radius: 8px;
+  border: 1px solid #2a2e38;
+  font-family: inherit;
+  background:#1e2129;
+  color: #eaeaea;
+}
+
+.site-footer textarea {
+  min-height: 80px;
+  resize: vertical;
+}
+
+.site-footer .primary-btn {
+  align-self: center;
+  border: none;
+  cursor: pointer;
+  margin-top: 6px;
+}
+
+.footer-note {
+  margin-top: 20px;
+  font-size: 0.85rem;
+  opacity: 0.9;
+}
+
+/* ============ Responsive breakpoints ============ */
+
+/* Tablet and up */
+@media (min-width: 700px) {
+  .hero h1 {
+    font-size: 3.5rem;
+  }
+
+  .hero h2 {
+    font-size: 1.5rem;
+  }
+
+  .anime {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .episode-list {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+/* Desktop and up */
+@media (min-width: 1000px) {
+  .hero h1 {
+    font-size: 4.5rem;
+  }
+
+  .anime {
+    grid-template-columns: repeat(3, 1fr);
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+
+  .episode-list {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
