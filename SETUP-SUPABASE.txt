@@ -1,0 +1,27 @@
+CINEVERSE v4 FLAT — everything is in ONE folder (no sub-folders), so you can upload from a tablet.
+
+UPLOAD TO GITHUB (from your tablet)
+ 1. Unzip this file on your tablet (Files app > tap the zip > Extract).
+ 2. github.com > your repo "Cineverse" > Add file > Upload files.
+ 3. Tap "choose your files", select ALL the files from the unzipped folder (select-all in the picker), upload.
+ 4. Tap "Commit changes". Wait about a minute.
+ Old files with the same name get replaced. Keep your old poster/image files; do not delete them.
+ If the old repo has old js/ or assets/ folders you can leave them; they are no longer used.
+
+PUT YOUR KEY IN (one line)
+ Repo > config.js > pencil icon > replace PASTE_PUBLISHABLE_KEY_HERE with your full key
+ (starts with sb_publishable_; keep the quotation marks) > Commit changes.
+ Never paste a "secret" key or your database password.
+
+SUPABASE (already done by you if you followed the steps)
+ - SQL Editor: run supabase-setup.sql once.
+ - Authentication > URL Configuration: Site URL https://entertain-bot.github.io/Cineverse/ and redirect URL
+   https://entertain-bot.github.io/Cineverse/**
+ - Authentication > Sign In / Providers > Email: turn "Confirm email" OFF while testing.
+
+TEST: Register > sign in > open a title > Add to watchlist > open Watchlist. Open a Watch page, then check Watch history.
+
+POSTERS: upload an image (e.g. poster-moana.jpg) into the same folder, then in catalogue.js set "image": "poster-moana.jpg" for that title.
+
+MAKE SOMEONE PREMIUM (no ads), in Supabase SQL Editor:
+ update public.profiles set plan = 'premium' where id = (select id from auth.users where email = 'person@example.com');
