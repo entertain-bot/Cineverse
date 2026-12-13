@@ -25,3 +25,15 @@ POSTERS: upload an image (e.g. poster-moana.jpg) into the same folder, then in c
 
 MAKE SOMEONE PREMIUM (no ads), in Supabase SQL Editor:
  update public.profiles set plan = 'premium' where id = (select id from auth.users where email = 'person@example.com');
+
+------------------------------------------------------------
+ADMIN ACCOUNT
+ 1. Register on your live site with the email you want as admin (done if you already have an account).
+ 2. Supabase > SQL Editor > New query: open admin-setup.sql, change YOUR_EMAIL_HERE to that email, Run.
+ 3. Open yoursite/admin.html while signed in. It should say "Signed in as admin ✓".
+ Admin is a flag in the database, not an email in the code, so it cannot be faked by editing the website.
+
+PERMISSIONS: already in supabase-setup.sql. If you ran an older copy, run its "grant" lines at the end once.
+
+LOGO: logo.svg (header/footer), logo-icon.svg (hero), favicon.svg (tab), og-cover.png (link preview).
+KEEP your own config.js on GitHub: when uploading, do NOT select config.js (your key is already there).

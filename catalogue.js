@@ -1,6 +1,6 @@
 /* CINEVERSE CATALOGUE — edit this file to add or change titles.
    Fields: id (unique, url-safe), cat (anime|movies|cartoons|donghua|kdrama), type (movie|series),
-   title, genres[], synopsis, image (file name of a poster uploaded next to this file, e.g. "poster-moana.jpg", or "" for gradient art),
+   title, genres[], synopsis, image (path like "images/dark-knight.jpg", or "" for gradient art),
    featured (true = shown on the home page), mature (true = 18+ badge).
    Genres allowed: action fantasy adventure comedy drama thriller scifi sports family */
 window.CATALOGUE = [

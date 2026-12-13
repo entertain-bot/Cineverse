@@ -6,7 +6,7 @@
   var ROOT = document.body.getAttribute("data-root") || "";
   var PAGE = document.body.getAttribute("data-page") || "";
   var NAV = [["index.html","Home"],["discover.html","Discover"],["anime.html","Anime"],["movies.html","Movies"],
-             ["cartoons.html","Cartoons"],["donghua.html","Donghua"],["kdrama.html","K-Dramas"],["series.html","Series"]];
+             ["cartoons.html","Cartoons"],["donghua.html","Donghua"],["kdrama.html","K-Dramas"],["series.html","Series"],["watchlist.html","Watchlist"]];
   var LABEL = {anime:"Anime",movies:"Movie",cartoons:"Cartoon",donghua:"Donghua",kdrama:"K-Drama"};
   var CATNAME = {anime:"Anime",movies:"Movies",cartoons:"Cartoons",donghua:"Donghua",kdrama:"K-Dramas"};
   var GENRE = {action:"Action",fantasy:"Fantasy",adventure:"Adventure",comedy:"Comedy",drama:"Drama",thriller:"Thriller",scifi:"Sci-Fi",sports:"Sports",family:"Family"};
@@ -39,7 +39,7 @@
     var head = document.createElement("div");
     head.innerHTML =
       '<div class="aurora" aria-hidden="true"></div>' +
-      '<header class="header wrap"><a class="logo" href="' + ROOT + 'index.html"><span class="logo-mark">C</span><span>CINE<em>VERSE</em></span></a>' +
+      '<header class="header wrap"><a class="logo" href="' + ROOT + 'index.html" aria-label="Cineverse home"><img class="logo-img" src="' + ROOT + 'logo.svg" alt="Cineverse"></a>' +
       '<input type="checkbox" id="nav-toggle" class="nav-toggle sr" aria-label="Toggle menu"><nav class="nav">' + nav + "</nav>" +
       '<div class="header-right"><a class="icon-btn" href="' + ROOT + 'discover.html?search=1" aria-label="Search">⌕</a>' +
       '<a class="header-action" href="' + ROOT + 'login.html">Sign in ↗</a>' +
@@ -48,9 +48,9 @@
 
     var foot = document.createElement("footer");
     foot.className = "footer wrap";
-    foot.innerHTML = '<a class="logo" href="' + ROOT + 'index.html">CINE<em>VERSE</em></a><span>© ' + new Date().getFullYear() +
+    foot.innerHTML = '<a class="logo" href="' + ROOT + 'index.html" aria-label="Cineverse home"><img class="logo-img small" src="' + ROOT + 'logo.svg" alt="Cineverse"></a><span>© ' + new Date().getFullYear() +
       ' CineVerse · Your next world awaits.</span><span class="foot-links"><a href="' + ROOT + 'about.html">About</a><a href="' + ROOT +
-      'subscription.html">Premium</a><a href="' + ROOT + 'advertise.html">Advertise</a><a href="' + ROOT + 'login.html">Sign in</a></span>';
+      'watchlist.html">Watchlist</a><a href="' + ROOT + 'subscription.html">Premium</a><a href="' + ROOT + 'advertise.html">Advertise</a><a href="' + ROOT + 'login.html">Sign in</a></span>';
     document.body.appendChild(foot);
 
     if (ADS_ON && document.body.getAttribute("data-sticky") !== "off") {

@@ -57,7 +57,12 @@
 
   /* ---------- data helpers ---------- */
   function loadProfile() {
-    return sb.from("profiles").select("display_name,plan").eq("id", user.id).maybeSingle().then(function (r) { profile = r.data || null; });
+    return sb.from("profiles").select("display_name,plan,is_admin").eq("id", user.id).maybeSingle().then(function (r) {
+      if (r.error) {   // is_admin column not added yet: fall back to the basic fields
+        return sb.from("profiles").select("display_name,plan").eq("id", user.id).maybeSingle().then(function (r2) { profile = r2.data || null; });
+      }
+      profile = r.data || null;
+    });
   }
   function loadWatchlist() {
     return sb.from("watchlist").select("title_id,created_at").order("created_at", { ascending: false }).then(function (r) {
@@ -134,7 +139,7 @@
       '<form id="name-form" class="prow namerow"><span>Display name</span><input id="p-name" maxlength="40" aria-label="Display name"><button class="btn" type="submit">Save</button></form>' +
       '<div class="prow"><span>Plan</span><b id="p-plan"></b></div>' +
       '<p class="form-msg" id="form-msg" role="status"></p>' +
-      '<div class="hero-buttons"><a class="btn primary" href="' + ROOT + 'subscription.html">Go Premium →</a><button class="btn" id="signout" type="button">Sign out</button></div></div>';
+      '<div class="hero-buttons"><a class="btn primary" href="' + ROOT + 'watchlist.html">My watchlist →</a><a class="btn" href="' + ROOT + 'subscription.html">Go Premium</a><button class="btn" id="signout" type="button">Sign out</button></div></div>';
     $("#p-email").textContent = user.email; $("#p-plan").textContent = plan; $("#p-name").value = name;
     $(".avatar", el).textContent = (name || user.email || "?").charAt(0).toUpperCase();
     $("#name-form").addEventListener("submit", function (e) {
@@ -178,19 +183,29 @@
     }
   }
 
+  /* ---------- admin gate (UI only; real protection is the database rules) ---------- */
+  function adminPage() {
+    var g = $("#admin-gate"); if (!g) return;
+    var body = $("#admin-body");
+    if (!user) { g.innerHTML = '<div class="empty hud"><div class="empty-ico">⏻</div><h2>Admin sign-in</h2><p class="meta">Sign in with an admin account to continue.</p><a class="btn primary" href="' + ROOT + 'login.html?next=admin.html">Sign in →</a></div>'; return; }
+    if (!profile || !profile.is_admin) { g.innerHTML = '<div class="empty hud"><div class="empty-ico">⛔</div><h2>Not authorised</h2><p class="meta">This account is not an admin.</p><a class="btn" href="' + ROOT + 'index.html">Back home</a></div>'; return; }
+    g.innerHTML = '<div class="notice">Signed in as admin ✓</div>';
+    if (body) body.hidden = false;
+  }
+
   /* ---------- start ---------- */
   document.addEventListener("click", function (e) {
     var b = e.target.closest && e.target.closest('[data-act="watchlist"]');
     if (b) { e.preventDefault(); if (!configured) { location.href = ROOT + "login.html"; return; } toggleWatchlist(b.getAttribute("data-id"), b); }
   });
   wireForms();
-  if (!configured) { profilePage(); listPage(); return; }
+  if (!configured) { profilePage(); listPage(); adminPage(); return; }
 
   sb.auth.getSession().then(function (r) {
     user = r.data && r.data.session ? r.data.session.user : null;
-    if (!user) { syncPlan(); paintHeader(); profilePage(); listPage(); return; }
+    if (!user) { syncPlan(); paintHeader(); profilePage(); listPage(); adminPage(); return; }
     return Promise.all([loadProfile(), loadWatchlist()]).then(function () {
-      syncPlan(); paintHeader(); paintWatchlistBtns(); recordHistory(); profilePage(); listPage();
+      syncPlan(); paintHeader(); paintWatchlistBtns(); recordHistory(); profilePage(); listPage(); adminPage();
     });
   });
 })();
