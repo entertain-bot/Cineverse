@@ -43,10 +43,19 @@
     }
   }
 
+  /* ---------- admin link in the menu (only admins see it) ---------- */
+  function paintAdminLink() {
+    var nav = $(".nav"); if (!nav || !profile || !profile.is_admin || $(".nav a.admin-link")) return;
+    var l = document.createElement("a");
+    l.className = "admin-link" + (document.body.getAttribute("data-page") === "admin.html" ? " current" : "");
+    l.href = ROOT + "admin.html"; l.textContent = "Admin";
+    nav.appendChild(l);
+  }
+
   /* ---------- plan -> ads ---------- */
   function syncPlan() {
     if (param("plan")) return;                       // dev override in the URL wins
-    var p = user && profile && profile.plan === "premium" ? "premium" : "free";
+    var p = user && profile && (profile.plan === "premium" || profile.is_admin) ? "premium" : "free";   // admins get every feature
     try {
       if (localStorage.getItem("cv_plan") !== p) {
         localStorage.setItem("cv_plan", p);
@@ -133,7 +142,7 @@
       el.innerHTML = '<div class="empty hud"><div class="empty-ico">⏻</div><h2>You’re not signed in</h2><p class="meta">Sign in to see your profile, watchlist and history.</p><a class="btn primary" href="' + ROOT + 'login.html?next=profile.html">Sign in →</a></div>';
       return;
     }
-    var name = (profile && profile.display_name) || "", plan = profile && profile.plan === "premium" ? "Premium · ad-free" : "Free · limited ads";
+    var name = (profile && profile.display_name) || "", plan = profile && profile.is_admin ? "Admin · all features, ad-free" : (profile && profile.plan === "premium" ? "Premium · ad-free" : "Free · limited ads");
     el.innerHTML = '<div class="profile-card hud"><div class="avatar"></div>' +
       '<div class="prow"><span>Email</span><b id="p-email"></b></div>' +
       '<form id="name-form" class="prow namerow"><span>Display name</span><input id="p-name" maxlength="40" aria-label="Display name"><button class="btn" type="submit">Save</button></form>' +
@@ -205,7 +214,7 @@
     user = r.data && r.data.session ? r.data.session.user : null;
     if (!user) { syncPlan(); paintHeader(); profilePage(); listPage(); adminPage(); return; }
     return Promise.all([loadProfile(), loadWatchlist()]).then(function () {
-      syncPlan(); paintHeader(); paintWatchlistBtns(); recordHistory(); profilePage(); listPage(); adminPage();
+      syncPlan(); paintHeader(); paintAdminLink(); paintWatchlistBtns(); recordHistory(); profilePage(); listPage(); adminPage();
     });
   });
 })();
