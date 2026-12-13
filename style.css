@@ -1112,3 +1112,10 @@ button.btn{cursor:pointer;font-family:inherit}
 .nav a.admin-link{color:#ffe7a8;border:1px solid #ffd36b44}
 .footer .credit{flex-basis:100%;width:100%;font-size:11px;color:var(--muted)}
 .footer .credit a{color:var(--cyan)}
+
+/* PORTRAIT POSTER CARDS — TMDB posters are 2:3, so cards match and nothing is cropped */
+.title-grid{grid-template-columns:repeat(auto-fill,minmax(185px,1fr));gap:18px}
+.title-grid.more{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.title-thumb,.title-thumb.alt,.title-thumb.glass{height:auto;aspect-ratio:2/3}
+.detail-poster{height:auto;aspect-ratio:2/3}
+@media (max-width:640px){.title-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.title-thumb{height:auto}.title-info{padding:12px}.title-info h3{font-size:14px}}
