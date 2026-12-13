@@ -2,7 +2,10 @@
    Plain JavaScript, no build step. Works on GitHub Pages and by opening index.html directly. */
 (function () {
   "use strict";
-  var CAT = window.CATALOGUE || [];
+  var CFG = window.CV_CONFIG || {};
+  var CFG_OK = !!(CFG.url && CFG.key && String(CFG.key).indexOf("PASTE") < 0);
+  var CAT = window.CATALOGUE || [];          // built-in fallback list
+  try { var _c = JSON.parse(localStorage.getItem("cv_titles") || "null"); if (_c && _c.length) CAT = _c; } catch (e) {}   // last list from the database
   var ROOT = document.body.getAttribute("data-root") || "";
   var PAGE = document.body.getAttribute("data-page") || "";
   var NAV = [["index.html","Home"],["discover.html","Discover"],["anime.html","Anime"],["movies.html","Movies"],
@@ -16,6 +19,7 @@
   function param(k) { try { return new URLSearchParams(location.search).get(k); } catch (e) { return null; } }
   function byId(id) { for (var i = 0; i < CAT.length; i++) if (CAT[i].id === id) return CAT[i]; return null; }
   function imgSrc(p) { return /^https?:\/\//i.test(p) ? p : ROOT + p; }
+  function imgSm(p, w) { return /image\.tmdb\.org\/t\/p\/w\d+\//.test(p) ? p.replace(/\/t\/p\/w\d+\//, "/t/p/w" + w + "/") : imgSrc(p); }   // smaller TMDB sizes = faster pages
   function genreText(t) { return t.genres.map(function (g) { return GENRE[g] || g; }).join(" · "); }
   function hue(t) { var h = 0, s = t.id; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 360; return h; }
   function thumbVariant(t) { return ["", "alt", "glass"][hue(t) % 3]; }
@@ -52,12 +56,8 @@
     foot.innerHTML = '<a class="logo" href="' + ROOT + 'index.html" aria-label="Cineverse home"><img class="logo-img small" src="' + ROOT + 'logo.svg" alt="Cineverse"></a><span>© ' + new Date().getFullYear() +
       ' CineVerse · Your next world awaits.</span><span class="foot-links"><a href="' + ROOT + 'about.html">About</a><a href="' + ROOT +
       'watchlist.html">Watchlist</a><a href="' + ROOT + 'subscription.html">Premium</a><a href="' + ROOT + 'advertise.html">Advertise</a><a href="' + ROOT + 'login.html">Sign in</a></span>';
-    if (CAT.some(function (t) { return /image\.tmdb\.org/.test(t.image || ""); })) {
-      var c = document.createElement("span"); c.className = "credit";
-      c.innerHTML = 'This product uses the <a href="https://www.themoviedb.org" target="_blank" rel="noopener">TMDB</a> API but is not endorsed or certified by TMDB.';
-      foot.appendChild(c);
-    }
     document.body.appendChild(foot);
+    credit();
 
     if (ADS_ON && document.body.getAttribute("data-sticky") !== "off") {
       var s = document.createElement("div");
@@ -70,9 +70,17 @@
     }
   }
 
+  function credit() {
+    var foot = $(".footer"); if (!foot || $(".credit", foot)) return;
+    if (!CAT.some(function (t) { return /image\.tmdb\.org/.test(t.image || ""); })) return;
+    var c = document.createElement("span"); c.className = "credit";
+    c.innerHTML = 'This product uses the <a href="https://www.themoviedb.org" target="_blank" rel="noopener">TMDB</a> API but is not endorsed or certified by TMDB.';
+    foot.appendChild(c);
+  }
+
   /* ---------- cards & grids ---------- */
   function card(t) {
-    var img = t.image ? '<img src="' + esc(imgSrc(t.image)) + '" alt="' + esc(t.title) + ' poster" loading="lazy">' : "";
+    var img = t.image ? '<img src="' + esc(imgSm(t.image, 342)) + '" alt="' + esc(t.title) + ' poster" width="342" height="513" loading="lazy" decoding="async">' : "";
     return '<a class="title-card" href="' + ROOT + "details.html?id=" + encodeURIComponent(t.id) + '">' +
       '<div class="title-thumb ' + thumbVariant(t) + (t.image ? " has-img" : "") + '" style="--h:' + hue(t) + 'deg">' + img +
       '<span class="tag">' + LABEL[t.cat] + (t.mature ? " · 18+" : "") + '</span><b>' + (t.image ? "" : "POSTER COMING SOON") + "</b></div>" +
@@ -98,7 +106,7 @@
     var type = el.getAttribute("data-type") || "";
     var base = CAT.filter(function (t) { return (cat === "all" || t.cat === cat) && (!type || t.type === type); });
     var useCats = cat === "all" || !!type;
-    var state = { q: (param("q") || "").toLowerCase(), f: "all", sort: "default" };
+    var state = el._state || (el._state = { q: (param("q") || "").toLowerCase(), f: "all", sort: "default" });
     var chips = [];
     if (useCats) {
       var seen = {};
@@ -112,11 +120,13 @@
     el.innerHTML =
       '<div class="section-head"><div><div class="kicker">BROWSE LIBRARY</div><h2>' + esc(el.getAttribute("data-heading") || "Explore titles") +
       '</h2></div><span class="meta count" id="lib-count"></span></div>' +
-      '<div class="toolbar"><label class="searchbar"><span aria-hidden="true">⌕</span><input id="lib-q" type="search" placeholder="Search titles, genres…" autocomplete="off" value="' + esc(param("q") || "") + '"></label>' +
-      '<label class="sortsel"><span class="sr">Sort</span><select id="lib-sort"><option value="default">Featured order</option><option value="az">A → Z</option><option value="za">Z → A</option></select></label></div>' +
-      '<div class="chips" id="lib-chips" role="group" aria-label="Filter"><button type="button" class="on" data-f="all">All</button>' +
+      '<div class="toolbar"><label class="searchbar"><span aria-hidden="true">⌕</span><input id="lib-q" type="search" placeholder="Search titles, genres…" autocomplete="off" value="' + esc(state.q) + '"></label>' +
+      '<label class="sortsel"><span class="sr">Sort</span><select id="lib-sort"><option value="default">Featured order</option><option value="new">Newest first</option><option value="az">A → Z</option><option value="za">Z → A</option></select></label></div>' +
+      '<div class="chips" id="lib-chips" role="group" aria-label="Filter"><button type="button" data-f="all">All</button>' +
       chips.map(function (c) { return '<button type="button" data-f="' + c[0] + '">' + c[1] + "</button>"; }).join("") + "</div>" +
       '<div id="lib-grid"></div>';
+    $("#lib-sort").value = state.sort;
+    Array.prototype.forEach.call($("#lib-chips").children, function (x) { x.classList.toggle("on", x.getAttribute("data-f") === state.f); });
 
     function render() {
       var list = base.filter(function (t) {
@@ -131,6 +141,7 @@
         }
         return true;
       });
+      if (state.sort === "new") list.sort(function (a, b) { return (b.added || "") < (a.added || "") ? -1 : 1; });
       if (state.sort === "az") list.sort(function (a, b) { return a.title.localeCompare(b.title); });
       if (state.sort === "za") list.sort(function (a, b) { return b.title.localeCompare(a.title); });
       $("#lib-count").textContent = list.length + (list.length === 1 ? " title" : " titles");
@@ -154,6 +165,29 @@
     var list = CAT.filter(function (t) { return t.featured; }).slice(0, 7);
     el.innerHTML = grid(list, "home-grid", 4);
   }
+  function rail(kicker, h, list, href) {
+    if (!list.length) return "";
+    return '<section class="section rail-sec"><div class="section-head"><div><div class="kicker">' + kicker + '</div><h2>' + h + '</h2></div><a class="meta" href="' + ROOT + href + '">See all ↗</a></div>' +
+      '<div class="rail">' + list.map(card).join("") + "</div></section>";
+  }
+  function rails(el) {
+    var all = CAT.filter(function (t) { return t.added; }).sort(function (a, b) { return a.added < b.added ? 1 : -1; });
+    var first = all.length ? Date.parse(all[all.length - 1].added) : 0;
+    var fresh = all.filter(function (t) { return Date.parse(t.added) - first > 600000; }).slice(0, 12);   // skip the first bulk import
+    var by = function (c) { return CAT.filter(function (t) { return t.cat === c; }).slice(0, 12); };
+    el.innerHTML = rail("JUST ADDED", "Latest additions", fresh, "discover.html") + rail("ANIMATION", "Anime picks", by("anime"), "anime.html") +
+      rail("CINEMA", "Movie night", by("movies"), "movies.html") + rail("FAMILY", "Cartoons &amp; animation", by("cartoons"), "cartoons.html");
+  }
+  function spotlight() {
+    var box = $(".poster-art"); if (!box) return;
+    var c = CAT.filter(function (t) { return t.featured && t.image; });
+    if (!c.length) return;
+    var t = c[Math.floor(Date.now() / 86400000) % c.length];
+    if (box.getAttribute("data-t") === t.id) return;
+    box.setAttribute("data-t", t.id); box.classList.add("spot-on");
+    box.innerHTML = '<img class="spot" src="' + esc(imgSm(t.image, 342)) + '" alt="' + esc(t.title) + ' poster" width="342" height="513" decoding="async"><div class="spot-cap"><small>FEATURED</small><b>' + esc(t.title) + "</b></div>";
+    box.onclick = function () { location.href = ROOT + "details.html?id=" + encodeURIComponent(t.id); };
+  }
 
   /* ---------- details ---------- */
   function notFound(el) {
@@ -163,13 +197,14 @@
     var t = byId(param("id"));
     if (!t) return notFound(el);
     document.title = t.title + " | CineVerse";
-    var poster = t.image ? '<img src="' + esc(imgSrc(t.image)) + '" alt="' + esc(t.title) + ' poster">' : "";
+    var poster = t.image ? '<img src="' + esc(imgSrc(t.image)) + '" alt="' + esc(t.title) + ' poster" width="500" height="750" decoding="async">' : "";
+    var bd = t.image ? '<div class="detail-bd" style="background-image:url(\'' + esc(imgSm(t.image, 185)).replace(/'/g, "%27") + '\')" aria-hidden="true"></div>' : "";
     var eps = "";
     if (t.type === "series") {
       for (var n = 1; n <= 6; n++) eps += '<a class="ep" href="' + ROOT + "watch.html?id=" + encodeURIComponent(t.id) + '&ep=' + n + '"><span class="ep-n">' + (n < 10 ? "0" : "") + n + '</span><span>Episode ' + n + '<small>Details appear here</small></span><span class="ep-go">▶</span></a>';
     }
     var more = CAT.filter(function (x) { return x.cat === t.cat && x.id !== t.id; }).slice(0, 4);
-    el.innerHTML =
+    el.innerHTML = bd +
       '<div class="kicker">' + esc(LABEL[t.cat]).toUpperCase() + " · " + (t.type === "series" ? "SERIES" : "FILM") + "</div>" +
       '<section class="detail-layout section"><div><div class="detail-poster hud' + (t.image ? " has-img" : "") + '" style="--h:' + hue(t) + 'deg">' + poster + "</div></div><div>" +
       '<h1 class="page-title">' + esc(t.title) + '</h1><div class="chips static">' +
@@ -209,10 +244,42 @@
   window.CVUI = { card: card, grid: grid, byId: byId, esc: esc, genreText: genreText, ROOT: ROOT };
 
   /* ---------- go ---------- */
+  function paint() {
+    var lib = $("#library"); if (lib) library(lib);
+    var pop = $("#popular"); if (pop) popular(pop);
+    var rl = $("#rails"); if (rl) rails(rl);
+    spotlight(); credit();
+    var det = $("#details-root"); if (det) details(det);
+    var wat = $("#watch-root"); if (wat) watch(wat);
+    if (!ADS_ON) Array.prototype.forEach.call(document.querySelectorAll(".ad-slot,.ad-sticky"), function (n) { n.remove(); });
+    document.dispatchEvent(new Event("cv:render"));
+  }
   buildShell();
-  var lib = $("#library"); if (lib) library(lib);
-  var pop = $("#popular"); if (pop) popular(pop);
-  var det = $("#details-root"); if (det) details(det);
-  var wat = $("#watch-root"); if (wat) watch(wat);
-  if (!ADS_ON) Array.prototype.forEach.call(document.querySelectorAll(".ad-slot,.ad-sticky"), function (n) { n.remove(); });
+  paint();
+
+  /* titles from the database: show the saved copy instantly, refresh quietly in the background */
+  function rowToTitle(r) {
+    return { id: r.id, cat: r.cat, type: r.type, title: r.title, genres: r.genres || [], synopsis: r.synopsis || "", image: r.image || "",
+             year: r.year || undefined, featured: !!r.featured, mature: !!r.mature, added: r.created_at || "" };
+  }
+  if (CFG_OK && window.fetch) {
+    fetch(CFG.url + "/rest/v1/titles?select=*&order=sort.asc,title.asc&limit=2000", { headers: { apikey: CFG.key } })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (rows) {
+        if (!rows || !rows.length) return;
+        var list = rows.map(rowToTitle), changed = JSON.stringify(list) !== JSON.stringify(CAT);
+        try { localStorage.setItem("cv_titles", JSON.stringify(list)); } catch (e) {}
+        if (changed) { CAT = list; paint(); }
+      }).catch(function () {});
+  }
+
+  /* accounts load AFTER the page is on screen so they never delay it */
+  function loadScript(src, cb) { var x = document.createElement("script"); x.src = src; x.async = true; x.onload = cb; x.onerror = cb; document.body.appendChild(x); }
+  function boot() {
+    var go = function () { loadScript(ROOT + "account.js"); };
+    if (CFG_OK && !window.supabase) loadScript("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js", go); else go();
+  }
+  var urgent = /^(login|register|profile|watchlist|admin|details|watch)\.html$/.test(PAGE);
+  if (urgent || document.readyState === "complete") boot();
+  else window.addEventListener("load", function () { setTimeout(boot, 50); });
 })();

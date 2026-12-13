@@ -1,4 +1,3 @@
-@import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap");
 
 /* =========================================================
    CINEVERSE — FUTURISTIC CINEMATIC THEME
@@ -1119,3 +1118,105 @@ button.btn{cursor:pointer;font-family:inherit}
 .title-thumb,.title-thumb.alt,.title-thumb.glass{height:auto;aspect-ratio:2/3}
 .detail-poster{height:auto;aspect-ratio:2/3}
 @media (max-width:640px){.title-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.title-thumb{height:auto}.title-info{padding:12px}.title-info h3{font-size:14px}}
+
+/* =====================================================================
+   v8 — SPEED + LOOK. Fewer expensive effects, more polish.
+   ===================================================================== */
+
+/* --- speed: cheaper effects, same look --- */
+.poster-art::after{top:0;transform:translateY(-120%);animation:scan2 4.5s linear infinite;will-change:transform}
+@keyframes scan2{to{transform:translateY(330%)}}
+.stat,.tag,.empty,.profile-card,.plan{backdrop-filter:none;-webkit-backdrop-filter:none}
+.stat{background:#ffffff0d}
+.empty,.profile-card,.plan{background:#121838e6}
+.tag{background:#050a1cdd}
+.ad-sticky{backdrop-filter:none;background:#0b0e1cf7}
+.aurora{will-change:transform}
+@media (max-width:900px),(hover:none){
+  .aurora{animation:none;filter:none;opacity:.5}
+  .orbit{animation:none}
+  .poster-art{animation:none}
+  .poster-art::after{animation:none;display:none}
+  .header{backdrop-filter:none;-webkit-backdrop-filter:none;background:linear-gradient(110deg,#11172df5,#0b1024f5)}
+  .form-panel,.panel{backdrop-filter:none;-webkit-backdrop-filter:none}
+}
+/* skip painting what is off screen */
+.title-grid .title-card{content-visibility:auto;contain-intrinsic-size:auto 330px}
+.section+.section,.rail-sec{content-visibility:auto;contain-intrinsic-size:auto 520px}
+img{max-width:100%}
+.title-thumb img{transition:transform .5s ease}
+.title-card:hover .title-thumb img{transform:scale(1.05)}
+
+/* --- home: poster spotlight --- */
+.poster-art.spot-on{display:block;padding:0;cursor:pointer;background:#120a2b}
+.poster-art .spot{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.poster-art .spot-cap{position:absolute;left:0;right:0;bottom:0;padding:44px 16px 16px;text-align:left;background:linear-gradient(180deg,transparent,#0a0618f0);font-family:"DM Sans",sans-serif}
+.poster-art .spot-cap small{display:block;font:600 9px var(--mono);letter-spacing:2px;color:var(--neon);margin-bottom:5px}
+.poster-art .spot-cap b{font:700 17px/1.2 "Space Grotesk",sans-serif;color:#fff}
+
+/* --- home: scrolling rails --- */
+.rail{display:flex;gap:14px;overflow-x:auto;padding:4px 2px 14px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:#aaa0ff55 transparent}
+.rail .title-card{flex:0 0 164px;scroll-snap-align:start;content-visibility:visible}
+.rail::-webkit-scrollbar{height:6px}.rail::-webkit-scrollbar-thumb{background:#aaa0ff55;border-radius:6px}
+@media (max-width:640px){.rail .title-card{flex-basis:132px}}
+
+/* --- details: cinematic blurred backdrop --- */
+#details-root{position:relative;isolation:isolate}
+.detail-bd{position:absolute;left:-6%;right:-6%;top:-40px;height:520px;z-index:-1;background-size:cover;background-position:center 20%;opacity:.28;filter:blur(26px) saturate(1.2);transform:translateZ(0);
+  -webkit-mask-image:linear-gradient(#000 35%,transparent);mask-image:linear-gradient(#000 35%,transparent);pointer-events:none}
+.detail-poster{box-shadow:0 26px 70px #000a,0 0 40px #aaa0ff33}
+.detail-poster img{width:100%;height:100%;object-fit:cover;display:block;border-radius:inherit}
+
+/* =====================================================================
+   ADMIN CONSOLE
+   ===================================================================== */
+.adm-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 22px;padding:6px;border:1px solid var(--line);border-radius:16px;background:#0d1230cc;width:max-content;max-width:100%}
+.adm-tabs button{font:600 13px "DM Sans",sans-serif;padding:10px 18px;border-radius:11px;border:0;color:var(--muted);background:transparent;cursor:pointer}
+.adm-tabs button.on{color:#07101e;background:linear-gradient(110deg,var(--cyan),var(--violet))}
+.adm-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:22px}
+.adm-stat{padding:16px 18px;border:1px solid var(--line);border-radius:16px;background:#121838cc}
+.adm-stat b{display:block;font:700 28px "Space Grotesk",sans-serif;color:#fff}
+.adm-stat span{font:600 10px var(--mono);letter-spacing:1.6px;color:var(--muted);text-transform:uppercase}
+.adm-bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
+.adm-bar input[type=search]{flex:1;min-width:180px}
+.adm-in,.adm-bar input,.adm-form input[type=text],.adm-form input[type=number],.adm-form input[type=url],.adm-form input[type=password],.adm-form select,.adm-form textarea{width:100%;padding:11px 13px;border:1px solid #dbe4ff2b;border-radius:11px;color:var(--text);background:#080d24;font:500 14px "DM Sans",sans-serif;outline:0}
+.adm-bar input{width:auto}
+.adm-form input:focus,.adm-form select:focus,.adm-form textarea:focus,.adm-bar input:focus{border-color:var(--violet);box-shadow:0 0 0 3px #aaa0ff20}
+.adm-form textarea{min-height:110px;resize:vertical}
+.adm-form{border:1px solid var(--line);border-radius:22px;background:#121838f0;padding:22px;margin-bottom:24px}
+.adm-form h3{font:700 20px "Space Grotesk",sans-serif;margin:0 0 16px}
+.adm-grid{display:grid;grid-template-columns:200px 1fr;gap:22px}
+@media (max-width:760px){.adm-grid{grid-template-columns:1fr}}
+.adm-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.adm-fields .full{grid-column:1/-1}
+@media (max-width:520px){.adm-fields{grid-template-columns:1fr}}
+.adm-fields label>span,.adm-lbl{display:block;margin-bottom:6px;font:600 10px var(--mono);letter-spacing:1.5px;color:var(--muted);text-transform:uppercase}
+.adm-poster{aspect-ratio:2/3;border:1px dashed #aaa0ff66;border-radius:16px;background:#080d24 center/cover no-repeat;display:grid;place-items:center;color:var(--muted);font-size:12px;text-align:center;padding:10px;max-width:220px}
+.adm-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.adm-actions .btn,.adm-bar .btn{padding:9px 14px;font-size:13px;margin:0}
+.btn.danger{border-color:#ff7b95aa;color:#ffb3c2}
+.adm-genres{display:flex;gap:7px;flex-wrap:wrap}
+.adm-genres button{font:600 12px "DM Sans",sans-serif;padding:7px 12px;border-radius:999px;border:1px solid #dbe4ff2b;color:var(--muted);background:transparent;cursor:pointer}
+.adm-genres button.on{color:#07101e;border-color:transparent;background:linear-gradient(110deg,var(--cyan),var(--violet))}
+.adm-checks{display:flex;gap:20px;flex-wrap:wrap}
+.adm-checks label{display:flex;align-items:center;gap:8px;font-size:14px}
+.adm-tmdb{margin-top:12px;padding:14px;border:1px solid var(--line);border-radius:14px;background:#0a0f28}
+.adm-results{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:10px;margin-top:12px}
+.adm-results button{padding:0;border:2px solid transparent;border-radius:10px;background:#080d24;color:var(--text);cursor:pointer;overflow:hidden;text-align:left;font-size:11px}
+.adm-results button:hover{border-color:var(--cyan)}
+.adm-results img{display:block;width:100%;aspect-ratio:2/3;object-fit:cover}
+.adm-results span{display:block;padding:5px 6px;line-height:1.25}
+.adm-list{border:1px solid var(--line);border-radius:18px;overflow:hidden;background:#101636cc}
+.adm-row{display:grid;grid-template-columns:44px 1fr auto;gap:14px;align-items:center;padding:10px 14px;border-top:1px solid #dbe4ff14}
+.adm-row:first-child{border-top:0}
+.adm-row img,.adm-row .noimg{width:44px;height:66px;border-radius:7px;object-fit:cover;background:#080d24;display:block}
+.adm-row b{display:block;font-size:15px}
+.adm-row small{color:var(--muted);font-size:12px}
+.adm-row .badge{display:inline-block;margin-left:6px;padding:2px 7px;border-radius:6px;font:600 9px var(--mono);letter-spacing:1px;color:#07101e;background:var(--cyan);vertical-align:middle}
+.adm-row .acts{display:flex;gap:6px}
+.adm-row .acts .btn{padding:7px 12px;font-size:12px;margin:0}
+.adm-msg{min-height:1.4em;margin:10px 0;font-size:13px;color:var(--muted)}
+.adm-msg.err{color:#ff9fb2}.adm-msg.ok{color:#8ff0c4}
+.adm-help{font-size:12px;color:var(--muted);line-height:1.6;margin:8px 0 0}
+@media (max-width:560px){.adm-row{grid-template-columns:44px 1fr}.adm-row .acts{grid-column:1/-1}}
+.poster-art.spot-on{font-size:0}

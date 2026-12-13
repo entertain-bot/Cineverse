@@ -4,7 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Home | CineVerse</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <meta name="theme-color" content="#2B1357">
 <meta property="og:title" content="CineVerse">
@@ -30,6 +33,7 @@
 <div class="category-grid"><a class="category-card card-anime" style="--h:0deg" href="anime.html"><small>01 / ANIMATION</small><h3>Anime</h3><span class="meta">Explore anime ↗</span></a><a class="category-card card-movie" style="--h:0deg" href="movies.html"><small>02 / CINEMA</small><h3>Movies</h3><span class="meta">Explore movies ↗</span></a><a class="category-card card-series" style="--h:140deg" href="cartoons.html"><small>03 / FAMILY</small><h3>Cartoons</h3><span class="meta">Explore cartoons ↗</span></a><a class="category-card card-anime" style="--h:200deg" href="donghua.html"><small>04 / WUXIA</small><h3>Donghua</h3><span class="meta">Explore donghua ↗</span></a><a class="category-card card-movie" style="--h:300deg" href="kdrama.html"><small>05 / DRAMA</small><h3>K-Dramas</h3><span class="meta">Explore k-dramas ↗</span></a><a class="category-card card-series" style="--h:60deg" href="series.html"><small>06 / EPISODIC</small><h3>Series</h3><span class="meta">Explore series ↗</span></a></div></section>
 <section class="section"><div class="section-head"><div><div class="kicker">CURATED FOR YOU</div><h2>Popular discoveries.</h2></div><a class="meta" href="discover.html">View all ↗</a></div>
 <div id="popular"></div></section>
+<div id="rails"></div>
 <section class="section promo hud"><div><div class="kicker">CINEVERSE PREMIUM</div><h2>More stories. Less interruption.</h2><p class="meta">Go ad-free and unlock licensed offline downloads on eligible titles.</p></div><a class="btn primary" href="subscription.html">See plans →</a></section>
 <!-- AD SLOT "home-bottom": paste your ad network code inside .ad-body -->
 <aside class="ad-slot ad-leaderboard" data-ad-slot="home-bottom" aria-label="Advertisement"><span class="ad-tag">Advertisement</span><div class="ad-body"><b>Leaderboard · 728 × 90</b><span>Ad slot · home-bottom</span></div></aside>
@@ -38,8 +42,6 @@
 </main>
 <script src="catalogue.js"></script>
 <script src="config.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
-<script src="site.js"></script>
-<script src="account.js"></script>
+<script src="site.js" defer></script>
 </body>
 </html>

@@ -198,8 +198,10 @@
     var body = $("#admin-body");
     if (!user) { g.innerHTML = '<div class="empty hud"><div class="empty-ico">⏻</div><h2>Admin sign-in</h2><p class="meta">Sign in with an admin account to continue.</p><a class="btn primary" href="' + ROOT + 'login.html?next=admin.html">Sign in →</a></div>'; return; }
     if (!profile || !profile.is_admin) { g.innerHTML = '<div class="empty hud"><div class="empty-ico">⛔</div><h2>Not authorised</h2><p class="meta">This account is not an admin.</p><a class="btn" href="' + ROOT + 'index.html">Back home</a></div>'; return; }
-    g.innerHTML = '<div class="notice">Signed in as admin ✓</div>';
+    g.innerHTML = '<div class="notice admin-ok">Signed in as admin ✓</div>';
     if (body) body.hidden = false;
+    window.CVAuth = { sb: sb, user: user, profile: profile };
+    var x = document.createElement("script"); x.src = ROOT + "admin.js"; x.async = true; document.body.appendChild(x);   // admin tools are only downloaded for admins
   }
 
   /* ---------- start ---------- */
@@ -208,13 +210,15 @@
     if (b) { e.preventDefault(); if (!configured) { location.href = ROOT + "login.html"; return; } toggleWatchlist(b.getAttribute("data-id"), b); }
   });
   wireForms();
+  var ready = false;
+  document.addEventListener("cv:render", function () { if (ready && user) { paintWatchlistBtns(); listPage(); } });   // titles refreshed from the database
   if (!configured) { profilePage(); listPage(); adminPage(); return; }
 
   sb.auth.getSession().then(function (r) {
     user = r.data && r.data.session ? r.data.session.user : null;
     if (!user) { syncPlan(); paintHeader(); profilePage(); listPage(); adminPage(); return; }
     return Promise.all([loadProfile(), loadWatchlist()]).then(function () {
-      syncPlan(); paintHeader(); paintAdminLink(); paintWatchlistBtns(); recordHistory(); profilePage(); listPage(); adminPage();
+      syncPlan(); paintHeader(); paintAdminLink(); paintWatchlistBtns(); recordHistory(); profilePage(); listPage(); adminPage(); ready = true;
     });
   });
 })();
