@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CineVerse poster tool</title>
+<style>
+:root{--bg:#070a18;--card:#101733;--line:#ffffff1f;--text:#eaf0ff;--mut:#9aa6cc;--cy:#7df9ff;--vi:#aaa0ff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,sans-serif;padding:20px;max-width:1100px;margin-inline:auto}
+h1{margin:0 0 4px;font-size:26px}p.s{color:var(--mut);margin:0 0 18px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:18px}
+label{display:block;color:var(--mut);font-size:12px;letter-spacing:.08em;text-transform:uppercase;margin-bottom:6px}
+input[type=password],input[type=text]{width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:#080d24;color:var(--text);font-size:15px}
+button{cursor:pointer;padding:11px 18px;border-radius:12px;border:1px solid var(--line);background:#1a2247;color:var(--text);font-weight:700;font-size:14px}
+button.p{background:linear-gradient(110deg,var(--cy),var(--vi));color:#07101e;border:0}button:disabled{opacity:.5;cursor:wait}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}
+#status{color:var(--mut);margin-top:10px;min-height:1.4em}#status.err{color:#ff9fb2}#bar{height:6px;border-radius:6px;background:#ffffff18;margin-top:10px;overflow:hidden}#bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--cy),var(--vi))}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px}
+.it{background:#0b1128;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.it img,.it .ph{width:100%;aspect-ratio:2/3;object-fit:cover;display:block;background:#161d40}.it .ph{display:grid;place-items:center;color:var(--mut);font-size:12px}
+.it .b{padding:10px}.it b{display:block;font-size:13px;line-height:1.3;margin-bottom:6px}.it select{width:100%;padding:8px;border-radius:9px;background:#080d24;color:var(--text);border:1px solid var(--line);font-size:12px}
+.it.none{outline:2px solid #ff9fb255}.note{font-size:12px;color:var(--mut)}code{color:var(--cy)}
+</style></head><body>
+<h1>CineVerse poster tool</h1>
+<p class="s">Finds posters on TMDB for every title in <code>catalogue.js</code>, lets you check each match, then gives you an updated <code>catalogue.js</code>. Runs only in your browser; your key is never saved or sent anywhere except TMDB.</p>
+
+<div class="panel">
+ <label for="key">TMDB API key (v3) or Read Access Token</label>
+ <input id="key" type="password" placeholder="Paste your key here" autocomplete="off">
+ <div class="row"><button class="p" id="go">Find posters</button><span class="note">Needs internet. Takes about a minute for all titles.</span></div>
+ <div id="status"></div><div id="bar"><i></i></div>
+</div>
+
+<div class="panel" id="out" hidden>
+ <div class="row" style="margin-top:0">
+  <label style="margin:0;display:flex;gap:8px;align-items:center;text-transform:none;letter-spacing:0;font-size:14px"><input type="checkbox" id="syn"> Also replace my synopses with TMDB's</label>
+ </div>
+ <div class="row"><button class="p" id="dl">Download catalogue.js</button><button id="cp">Copy to clipboard</button><span class="note" id="cnt"></span></div>
+ <p class="note">Check each match below before downloading. Use the dropdown to pick a different result, or "No poster" to keep the gradient art. Then upload the downloaded <b>catalogue.js</b> to GitHub, replacing the old one.</p>
+</div>
+<div class="grid" id="grid"></div>
+
+<script src="catalogue.js"></script>
+<script>
+(function(){
+  var CAT = window.CATALOGUE || [];
+  var IMG = "https://image.tmdb.org/t/p/";
+  var results = {};          // id -> {opts:[...], sel:index or -1}
+  var $ = function(s){return document.querySelector(s)};
+  function status(t,err){var s=$("#status");s.textContent=t||"";s.className=err?"err":""}
+  function norm(s){return String(s||"").toLowerCase().replace(/&/g,"and").replace(/[^a-z0-9]+/g," ").trim()}
+  function clean(t){return t.title.replace(/\s*\(18\+\)\s*/,"").trim()}
+  function api(path,params,key){
+    var u=new URL("https://api.themoviedb.org/3"+path), h={};
+    Object.keys(params).forEach(function(k){u.searchParams.set(k,params[k])});
+    if(key.length>40) h.Authorization="Bearer "+key; else u.searchParams.set("api_key",key);
+    return fetch(u.toString(),{headers:h}).then(function(r){
+      if(r.status===401) throw new Error("TMDB says the key is invalid (401). Check you copied the whole key.");
+      if(r.status===429) throw new Error("rate");
+      if(!r.ok) throw new Error("TMDB error "+r.status);
+      return r.json();
+    });
+  }
+  function find(t,key){
+    var kind = t.type==="series" ? "tv" : "movie";
+    return api("/search/"+kind,{query:clean(t),include_adult:"false",language:"en-US"},key).then(function(j){
+      var opts=(j.results||[]).slice(0,6).map(function(x){
+        var name=x.title||x.name||"", date=x.release_date||x.first_air_date||"";
+        return {id:x.id,name:name,year:date.slice(0,4),poster:x.poster_path,overview:x.overview||"",kind:kind};
+      });
+      var want=norm(clean(t)), sel=-1, i;
+      for(i=0;i<opts.length;i++) if(opts[i].poster && norm(opts[i].name)===want){sel=i;break}
+      if(sel<0) for(i=0;i<opts.length;i++) if(opts[i].poster){sel=i;break}
+      results[t.id]={opts:opts,sel:sel};
+    });
+  }
+  function sleep(ms){return new Promise(function(r){setTimeout(r,ms)})}
+  function card(t){
+    var r=results[t.id], o=r.sel>=0?r.opts[r.sel]:null;
+    var el=document.createElement("div"); el.className="it"+(o?"":" none"); el.id="c-"+t.id;
+    var sel='<select>'+r.opts.map(function(x,i){return '<option value="'+i+'"'+(i===r.sel?" selected":"")+'>'+x.name.replace(/</g,"&lt;")+(x.year?" ("+x.year+")":"")+(x.poster?"":" — no poster")+'</option>'}).join("")+'<option value="-1"'+(r.sel<0?" selected":"")+'>No poster</option></select>';
+    el.innerHTML=(o&&o.poster?'<img loading="lazy" src="'+IMG+'w185'+o.poster+'" alt="">':'<div class="ph">no poster</div>')+'<div class="b"><b></b>'+sel+'</div>';
+    el.querySelector("b").textContent=t.title;
+    el.querySelector("select").addEventListener("change",function(e){
+      r.sel=parseInt(e.target.value,10); var n=card(t); el.replaceWith(n); count();
+    });
+    return el;
+  }
+  function count(){var n=CAT.filter(function(t){var r=results[t.id];return r&&r.sel>=0&&r.opts[r.sel].poster}).length;$("#cnt").textContent=n+" of "+CAT.length+" titles have a poster"}
+  function build(){
+    var useSyn=$("#syn").checked;
+    var out=CAT.map(function(t){
+      var c=JSON.parse(JSON.stringify(t)), r=results[t.id], o=r&&r.sel>=0?r.opts[r.sel]:null;
+      if(o){
+        if(o.poster) c.image=IMG+"w500"+o.poster;
+        if(o.year) c.year=parseInt(o.year,10);
+        if(useSyn && o.overview) c.synopsis=o.overview;
+      }
+      return c;
+    });
+    var hdr='/* CINEVERSE CATALOGUE — edit this file to add or change titles.\n   Fields: id (unique, url-safe), cat (anime|movies|cartoons|donghua|kdrama), type (movie|series),\n   title, genres[], synopsis, image (full poster URL, a file name next to this file, or "" for gradient art),\n   year (optional), featured (true = shown on the home page), mature (true = 18+ badge).\n   Genres allowed: action fantasy adventure comedy drama thriller scifi sports family\n   Poster images and data: TMDB. */\n';
+    return hdr+"window.CATALOGUE = "+JSON.stringify(out,null,1)+";\n";
+  }
+  $("#go").addEventListener("click",function(){
+    var key=$("#key").value.trim(); if(!key){status("Paste your TMDB key first.",true);return}
+    if(!CAT.length){status("Couldn't find catalogue.js next to this page. Keep both files in the same folder.",true);return}
+    var btn=$("#go"); btn.disabled=true; $("#grid").innerHTML=""; $("#out").hidden=true; results={};
+    var i=0;
+    (function next(){
+      if(i>=CAT.length){status("Done. Check the matches below.");btn.disabled=false;$("#out").hidden=false;count();return}
+      var t=CAT[i]; status("Looking up "+(i+1)+" / "+CAT.length+": "+t.title); $("#bar i").style.width=((i+1)/CAT.length*100)+"%";
+      find(t,key).then(function(){$("#grid").appendChild(card(t));i++;return sleep(60)}).then(next).catch(function(e){
+        if(e.message==="rate"){status("Slowing down for TMDB…");return sleep(1500).then(next)}
+        status(e.message||String(e),true); btn.disabled=false;
+      });
+    })();
+  });
+  $("#dl").addEventListener("click",function(){
+    var a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([build()],{type:"text/javascript"})); a.download="catalogue.js"; document.body.appendChild(a); a.click(); a.remove();
+  });
+  $("#cp").addEventListener("click",function(){
+    navigator.clipboard.writeText(build()).then(function(){$("#cp").textContent="Copied ✓";setTimeout(function(){$("#cp").textContent="Copy to clipboard"},1800)},function(){status("Couldn't copy. Use Download instead.",true)});
+  });
+})();
+</script></body></html>

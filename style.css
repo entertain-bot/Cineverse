@@ -1110,3 +1110,5 @@ button.btn{cursor:pointer;font-family:inherit}
 [hidden]{display:none!important}
 .poster-logo{position:relative;z-index:2;width:42%;height:auto;filter:drop-shadow(0 0 28px #daa8db88)}
 .nav a.admin-link{color:#ffe7a8;border:1px solid #ffd36b44}
+.footer .credit{flex-basis:100%;width:100%;font-size:11px;color:var(--muted)}
+.footer .credit a{color:var(--cyan)}

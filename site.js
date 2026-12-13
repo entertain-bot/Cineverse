@@ -15,6 +15,7 @@
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
   function param(k) { try { return new URLSearchParams(location.search).get(k); } catch (e) { return null; } }
   function byId(id) { for (var i = 0; i < CAT.length; i++) if (CAT[i].id === id) return CAT[i]; return null; }
+  function imgSrc(p) { return /^https?:\/\//i.test(p) ? p : ROOT + p; }
   function genreText(t) { return t.genres.map(function (g) { return GENRE[g] || g; }).join(" · "); }
   function hue(t) { var h = 0, s = t.id; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 360; return h; }
   function thumbVariant(t) { return ["", "alt", "glass"][hue(t) % 3]; }
@@ -51,6 +52,11 @@
     foot.innerHTML = '<a class="logo" href="' + ROOT + 'index.html" aria-label="Cineverse home"><img class="logo-img small" src="' + ROOT + 'logo.svg" alt="Cineverse"></a><span>© ' + new Date().getFullYear() +
       ' CineVerse · Your next world awaits.</span><span class="foot-links"><a href="' + ROOT + 'about.html">About</a><a href="' + ROOT +
       'watchlist.html">Watchlist</a><a href="' + ROOT + 'subscription.html">Premium</a><a href="' + ROOT + 'advertise.html">Advertise</a><a href="' + ROOT + 'login.html">Sign in</a></span>';
+    if (CAT.some(function (t) { return /image\.tmdb\.org/.test(t.image || ""); })) {
+      var c = document.createElement("span"); c.className = "credit";
+      c.innerHTML = 'This product uses the <a href="https://www.themoviedb.org" target="_blank" rel="noopener">TMDB</a> API but is not endorsed or certified by TMDB.';
+      foot.appendChild(c);
+    }
     document.body.appendChild(foot);
 
     if (ADS_ON && document.body.getAttribute("data-sticky") !== "off") {
@@ -66,7 +72,7 @@
 
   /* ---------- cards & grids ---------- */
   function card(t) {
-    var img = t.image ? '<img src="' + ROOT + esc(t.image) + '" alt="' + esc(t.title) + ' poster" loading="lazy">' : "";
+    var img = t.image ? '<img src="' + esc(imgSrc(t.image)) + '" alt="' + esc(t.title) + ' poster" loading="lazy">' : "";
     return '<a class="title-card" href="' + ROOT + "details.html?id=" + encodeURIComponent(t.id) + '">' +
       '<div class="title-thumb ' + thumbVariant(t) + (t.image ? " has-img" : "") + '" style="--h:' + hue(t) + 'deg">' + img +
       '<span class="tag">' + LABEL[t.cat] + (t.mature ? " · 18+" : "") + '</span><b>' + (t.image ? "" : "POSTER COMING SOON") + "</b></div>" +
@@ -157,7 +163,7 @@
     var t = byId(param("id"));
     if (!t) return notFound(el);
     document.title = t.title + " | CineVerse";
-    var poster = t.image ? '<img src="' + ROOT + esc(t.image) + '" alt="' + esc(t.title) + ' poster">' : "";
+    var poster = t.image ? '<img src="' + esc(imgSrc(t.image)) + '" alt="' + esc(t.title) + ' poster">' : "";
     var eps = "";
     if (t.type === "series") {
       for (var n = 1; n <= 6; n++) eps += '<a class="ep" href="' + ROOT + "watch.html?id=" + encodeURIComponent(t.id) + '&ep=' + n + '"><span class="ep-n">' + (n < 10 ? "0" : "") + n + '</span><span>Episode ' + n + '<small>Details appear here</small></span><span class="ep-go">▶</span></a>';
@@ -167,7 +173,7 @@
       '<div class="kicker">' + esc(LABEL[t.cat]).toUpperCase() + " · " + (t.type === "series" ? "SERIES" : "FILM") + "</div>" +
       '<section class="detail-layout section"><div><div class="detail-poster hud' + (t.image ? " has-img" : "") + '" style="--h:' + hue(t) + 'deg">' + poster + "</div></div><div>" +
       '<h1 class="page-title">' + esc(t.title) + '</h1><div class="chips static">' +
-      '<span>' + LABEL[t.cat] + "</span>" + t.genres.map(function (g) { return "<span>" + (GENRE[g] || g) + "</span>"; }).join("") + (t.mature ? "<span>18+</span>" : "") + "</div>" +
+      '<span>' + LABEL[t.cat] + "</span>" + (t.year ? "<span>" + t.year + "</span>" : "") + t.genres.map(function (g) { return "<span>" + (GENRE[g] || g) + "</span>"; }).join("") + (t.mature ? "<span>18+</span>" : "") + "</div>" +
       '<p class="lead">' + esc(t.synopsis) + '</p><div class="hero-buttons"><a class="btn primary" href="' + ROOT + "watch.html?id=" + encodeURIComponent(t.id) + '">▶ Watch now</a>' +
       '<button type="button" class="btn" data-act="watchlist" data-id="' + esc(t.id) + '">＋ Add to watchlist</button><a class="btn" href="' + ROOT + 'downloads.html">⬇ Download options</a></div>' +
       '<div class="notice">Playback and downloads will only be enabled for titles CineVerse is authorized to distribute.</div></div></section>' +

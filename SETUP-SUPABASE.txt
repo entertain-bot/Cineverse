@@ -37,3 +37,14 @@ PERMISSIONS: already in supabase-setup.sql. If you ran an older copy, run its "g
 
 LOGO: logo.svg (header/footer), logo-icon.svg (hero), favicon.svg (tab), og-cover.png (link preview).
 KEEP your own config.js on GitHub: when uploading, do NOT select config.js (your key is already there).
+
+------------------------------------------------------------
+POSTERS FROM TMDB (tmdb-tool.html)
+ 1. Keep tmdb-tool.html and catalogue.js in the SAME folder on your tablet (unzipped folder).
+ 2. Open tmdb-tool.html in Chrome (Files app > tap the file > Open with Chrome).
+ 3. Paste your TMDB key (the "API Key", or the long "API Read Access Token") and tap "Find posters".
+ 4. Check each match; use the dropdown to fix wrong ones or choose "No poster".
+ 5. Tap "Download catalogue.js", then upload it to GitHub replacing the old catalogue.js.
+ The site then shows posters, release years, and the required TMDB credit line in the footer.
+ You do NOT need to upload tmdb-tool.html. Never share your TMDB key publicly.
+ Reminder: TMDB's free plan is for non-commercial use. Before you run ads or Premium, ask TMDB for a commercial licence.
