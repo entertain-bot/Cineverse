@@ -11,7 +11,7 @@
   var CATS = [["anime", "Anime", "series"], ["movies", "Movies", "movie"], ["cartoons", "Cartoons", "movie"], ["donghua", "Donghua", "series"], ["kdrama", "K-Dramas", "series"]];
   var GENRES = [["action", "Action"], ["fantasy", "Fantasy"], ["adventure", "Adventure"], ["comedy", "Comedy"], ["drama", "Drama"], ["thriller", "Thriller"], ["scifi", "Sci-Fi"], ["sports", "Sports"], ["family", "Family"]];
   var STORE = "/object/public/posters/";
-  var rows = [], members = null, tmdbKey = "", tab = "titles", filter = "all", q = "", shown = 50, draft = null;
+  var rows = [], hasVid = {}, members = null, tmdbKey = "", tab = "titles", filter = "all", q = "", shown = 50, draft = null;
 
   function $(s, r) { return (r || root).querySelector(s); }
   function $$(s, r) { return Array.prototype.slice.call((r || root).querySelectorAll(s)); }
@@ -36,7 +36,10 @@
   function load() {
     return sb.from("titles").select("*").order("sort", { ascending: true }).order("title", { ascending: true }).limit(2000).then(function (r) {
       if (r.error) { rows = []; return r.error; }
-      rows = r.data || []; syncCache(); return null;
+      rows = r.data || []; syncCache();
+      return sb.from("media").select("title_id").limit(5000).then(function (m) {
+        hasVid = {}; (m.data || []).forEach(function (x) { hasVid[x.title_id] = 1; }); return null;
+      });
     });
   }
 
@@ -58,9 +61,8 @@
   /* ---------- titles tab ---------- */
   function stats() {
     var f = rows.filter(function (r) { return r.featured; }).length, nopic = rows.filter(function (r) { return !r.image; }).length;
-    var s = rows.filter(function (r) { return r.type === "series"; }).length;
-    return '<div class="adm-stats"><div class="adm-stat"><b>' + rows.length + '</b><span>Titles</span></div><div class="adm-stat"><b>' + f + '</b><span>Featured</span></div>' +
-      '<div class="adm-stat"><b>' + s + '</b><span>Series</span></div><div class="adm-stat"><b>' + nopic + '</b><span>Need a poster</span></div></div>';
+        return '<div class="adm-stats"><div class="adm-stat"><b>' + rows.length + '</b><span>Titles</span></div><div class="adm-stat"><b>' + f + '</b><span>Featured</span></div>' +
+      '<div class="adm-stat"><b>' + Object.keys(hasVid).length + '</b><span>With video</span></div><div class="adm-stat"><b>' + nopic + '</b><span>Need a poster</span></div></div>';
   }
   function visible() {
     var words = q.toLowerCase().split(/\s+/).filter(Boolean);
@@ -77,7 +79,7 @@
     if (!list.length) return '<div class="adm-list"><div class="adm-row"><span></span><div><b>Nothing here yet</b><small>Tap “＋ Add title”, or “Import starter catalogue” to bring in the titles from catalogue.js.</small></div></div></div>';
     return '<div class="adm-list">' + part.map(function (r) {
       return '<div class="adm-row"><span>' + (r.image ? '<img loading="lazy" decoding="async" alt="" src="' + esc(thumb(r.image)) + '">' : '<span class="noimg"></span>') + '</span>' +
-        '<div><b>' + esc(r.title) + (r.featured ? '<span class="badge">FEATURED</span>' : "") + '</b><small>' + esc(catName(r.cat)) + " · " + (r.type === "series" ? "Series" : "Film") + (r.year ? " · " + r.year : "") + (r.image ? "" : " · no poster") + '</small></div>' +
+        '<div><b>' + esc(r.title) + (r.featured ? '<span class="badge">FEATURED</span>' : "") + (hasVid[r.id] ? '<span class="badge" style="background:var(--violet)">VIDEO</span>' : "") + '</b><small>' + esc(catName(r.cat)) + " · " + (r.type === "series" ? "Series" : "Film") + (r.year ? " · " + r.year : "") + (r.image ? "" : " · no poster") + '</small></div>' +
         '<div class="acts"><button type="button" class="btn" data-edit="' + esc(r.id) + '">Edit</button><button type="button" class="btn danger" data-del="' + esc(r.id) + '">Delete</button></div></div>';
     }).join("") + "</div>" + (list.length > shown ? '<div class="adm-actions"><button type="button" class="btn" id="adm-more">Show more (' + (list.length - shown) + ' left)</button></div>' : "");
   }
@@ -124,9 +126,14 @@
   /* ---------- add / edit form ---------- */
   function openForm(id) {
     var r = id ? rows.filter(function (x) { return x.id === id; })[0] : null;
-    draft = r ? { isNew: false, orig: r.image || "", uploaded: [], d: JSON.parse(JSON.stringify(r)) }
-              : { isNew: true, orig: "", uploaded: [], d: { id: "", cat: "movies", type: "movie", title: "", genres: [], synopsis: "", image: "", year: null, featured: false, mature: false } };
+    draft = r ? { isNew: false, orig: r.image || "", uploaded: [], media: [], origEps: [], d: JSON.parse(JSON.stringify(r)) }
+              : { isNew: true, orig: "", uploaded: [], media: [], origEps: [], d: { id: "", cat: "movies", type: "movie", title: "", genres: [], synopsis: "", image: "", year: null, featured: false, mature: false } };
     form();
+    if (r) sb.from("media").select("ep,name,url").eq("title_id", r.id).order("ep", { ascending: true }).then(function (m) {
+      if (!draft || draft.d.id !== r.id) return;
+      draft.media = (m.data || []).map(function (x) { return { ep: x.ep, name: x.name || "", url: x.url }; });
+      draft.origEps = draft.media.map(function (x) { return x.ep; }); paintMedia();
+    });
     var box = $("#adm-formbox"); if (box && box.scrollIntoView) box.scrollIntoView({ behavior: "smooth", block: "start" });
   }
   function form() {
@@ -144,6 +151,8 @@
       '<div class="full"><span class="adm-lbl">Genres</span><div class="adm-genres" id="f-genres">' + GENRES.map(function (g) { return '<button type="button" data-g="' + g[0] + '">' + g[1] + "</button>"; }).join("") + '</div></div>' +
       '<label class="full"><span>Description</span><textarea id="f-syn" maxlength="2000"></textarea></label>' +
       '<div class="full adm-checks"><label><input type="checkbox" id="f-feat"> Show on the home page (featured)</label><label><input type="checkbox" id="f-mature"> 18+ only</label></div>' +
+      '<div class="full"><span class="adm-lbl">Video</span><div class="adm-vid" id="f-media"></div>' +
+      '<p class="adm-help">Paste a link from YouTube, Vimeo, Dailymotion, Internet Archive or Google Drive, a direct .mp4 / .webm file, or an .m3u8 stream. Only add videos you own or are licensed to show.</p></div>' +
       '</div>' +
       '<div class="adm-tmdb"><span class="adm-lbl">Find poster &amp; details on TMDB</span>' +
       '<div class="adm-bar" style="margin:0"><input type="password" id="f-tkey" placeholder="TMDB key (kept only until you close this page)" autocomplete="off" style="flex:1;min-width:160px"><button type="button" class="btn" id="f-tfind">Search</button></div>' +
@@ -153,14 +162,19 @@
       '</div></div></form>';
     $("#f-title").value = d.title; $("#f-cat").value = d.cat; $("#f-type").value = d.type; $("#f-year").value = d.year || "";
     $("#f-image").value = d.image || ""; $("#f-syn").value = d.synopsis || ""; $("#f-feat").checked = !!d.featured; $("#f-mature").checked = !!d.mature; $("#f-tkey").value = tmdbKey;
-    paintGenres(); paintPoster();
+    paintGenres(); paintPoster(); paintMedia();
 
     $("#f-title").addEventListener("input", function (e) { d.title = e.target.value; });
     $("#f-cat").addEventListener("change", function (e) {
       d.cat = e.target.value;
       for (var i = 0; i < CATS.length; i++) if (CATS[i][0] === d.cat && draft.isNew) { d.type = CATS[i][2]; $("#f-type").value = d.type; }
     });
-    $("#f-type").addEventListener("change", function (e) { d.type = e.target.value; });
+    $("#f-type").addEventListener("change", function (e) {
+      d.type = e.target.value; var m = draft.media;
+      draft.media = d.type === "movie" ? (m.length ? [{ ep: 0, name: "", url: m[0].url }] : [])
+                                       : m.map(function (x, i) { return { ep: x.ep || i + 1, name: x.name, url: x.url }; });
+      paintMedia();
+    });
     $("#f-year").addEventListener("input", function (e) { d.year = parseInt(e.target.value, 10) || null; });
     $("#f-syn").addEventListener("input", function (e) { d.synopsis = e.target.value; });
     $("#f-feat").addEventListener("change", function (e) { d.featured = e.target.checked; });
@@ -178,6 +192,29 @@
     $("#adm-form").addEventListener("submit", function (e) { e.preventDefault(); save(); });
   }
   function closeForm() { if (draft) dropFiles(draft.uploaded.map(function (u) { return u.path; })); draft = null; var b = $("#adm-formbox"); if (b) b.innerHTML = ""; }
+  function paintMedia() {
+    var box = $("#f-media"); if (!box) return;
+    if (draft.d.type === "movie") {
+      box.innerHTML = '<input type="url" id="m-one" placeholder="https://… video link" autocomplete="off">';
+      $("#m-one").value = draft.media.length ? draft.media[0].url : "";
+      $("#m-one").addEventListener("input", function (e) { var v = e.target.value.trim(); draft.media = v ? [{ ep: 0, name: "", url: v }] : []; });
+      return;
+    }
+    box.innerHTML = draft.media.map(function (m, i) {
+      return '<div class="adm-eprow" data-i="' + i + '"><input type="number" min="1" max="5000" class="m-ep" aria-label="Episode number" value="' + esc(m.ep) + '"><input type="text" class="m-name" maxlength="200" placeholder="Episode name (optional)" value="' + esc(m.name) + '"><input type="url" class="m-url" placeholder="https://… video link" value="' + esc(m.url) + '"><button type="button" class="btn danger" data-rm="' + i + '">✕</button></div>';
+    }).join("") + '<div class="adm-actions"><button type="button" class="btn" id="m-add">＋ Add episode</button></div>';
+    box.oninput = function (e) {
+      var row = e.target.closest(".adm-eprow"); if (!row) return; var m = draft.media[+row.getAttribute("data-i")];
+      if (e.target.classList.contains("m-ep")) m.ep = parseInt(e.target.value, 10) || 0;
+      if (e.target.classList.contains("m-name")) m.name = e.target.value;
+      if (e.target.classList.contains("m-url")) m.url = e.target.value.trim();
+    };
+    box.onclick = function (e) {
+      var b = e.target.closest("button"); if (!b) return;
+      if (b.id === "m-add") { var mx = draft.media.reduce(function (a, x) { return Math.max(a, x.ep); }, 0); draft.media.push({ ep: mx + 1, name: "", url: "" }); paintMedia(); }
+      if (b.hasAttribute("data-rm")) { draft.media.splice(+b.getAttribute("data-rm"), 1); paintMedia(); }
+    };
+  }
   function paintGenres() { $$("#f-genres button").forEach(function (b) { b.classList.toggle("on", draft.d.genres.indexOf(b.getAttribute("data-g")) >= 0); }); }
   function paintPoster() {
     var p = $("#adm-pp"); if (!p) return; var u = draft.d.image;
@@ -255,6 +292,12 @@
     d.title = d.title.trim();
     if (!d.title) return note(m, "Give the title a name.", "err");
     if (d.image && !/^https:\/\//i.test(d.image)) return note(m, "The poster link must start with https://", "err");
+    var vids = draft.media.filter(function (x) { return x.url; }), seen = {};
+    for (var vi = 0; vi < vids.length; vi++) {
+      if (!/^https:\/\//i.test(vids[vi].url)) return note(m, "Video links must start with https://", "err");
+      if (d.type === "series" && (!(vids[vi].ep >= 1) || seen[vids[vi].ep])) return note(m, "Each episode needs its own number (1, 2, 3…).", "err");
+      seen[vids[vi].ep] = 1;
+    }
     var id = d.id;
     if (draft.isNew) {
       var base = slug(d.title) || "title", n = 2; id = base;
@@ -271,12 +314,22 @@
       var keep = row.image, junk = draft.uploaded.filter(function (u) { return u.url !== keep; }).map(function (u) { return u.path; });
       if (draft.orig && draft.orig !== keep) junk.push(pathOf(draft.orig));
       dropFiles(junk);
+      var mrows = vids.map(function (x) { return { title_id: id, ep: d.type === "movie" ? 0 : x.ep, name: (x.name || "").trim(), url: x.url }; });
+      var gone = draft.origEps.filter(function (e) { return !mrows.some(function (x) { return x.ep === e; }); });
+      var jobs = [];
+      if (mrows.length) jobs.push(sb.from("media").upsert(mrows, { onConflict: "title_id,ep" }).then(function (x) { return x.error; }));
+      gone.forEach(function (e) { jobs.push(sb.from("media").delete().eq("title_id", id).eq("ep", e).then(function (x) { return x.error; })); });
+      Promise.all(jobs).then(function (errs) {
+        var bad = errs.filter(Boolean)[0];
+        if (bad) note($("#adm-note"), "Title saved, but the video didn’t: " + bad.message + " (did you run video-setup.sql?)", "err");
+      });
+      if (mrows.length) hasVid[id] = 1; else delete hasVid[id];
       var i = -1; rows.forEach(function (x, k) { if (x.id === id) i = k; });
       var merged = Object.assign({}, i >= 0 ? rows[i] : { created_at: new Date().toISOString() }, row);
       if (i >= 0) rows[i] = merged; else rows.push(merged);
       rows.sort(function (a, b) { return (a.sort - b.sort) || a.title.localeCompare(b.title); });
       syncCache(); draft = null; titlesTab();
-      note($("#adm-note"), "Saved “" + row.title + "”. It’s live on the site.", "ok");
+      if (!$("#adm-note").textContent) note($("#adm-note"), "Saved “" + row.title + "”. It’s live on the site.", "ok");
     });
   }
 

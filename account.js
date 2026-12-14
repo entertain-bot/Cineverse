@@ -135,6 +135,46 @@
     });
   }
 
+  /* ---------- forgot / reset password ---------- */
+  function wireRecovery() {
+    var ff = $("#forgot-form"), rf = $("#reset-form");
+    if (ff) ff.addEventListener("submit", function (e) {
+      e.preventDefault();
+      if (!configured) return msg("Accounts aren’t connected yet.", "err");
+      var email = ff.elements.email.value.trim(); if (!email) return msg("Type your email address.", "err");
+      var btn = $("button[type=submit]", ff); btn.disabled = true; msg("Please wait…", "");
+      var back = location.origin + location.pathname.replace(/[^\/]*$/, "") + "reset.html";
+      sb.auth.resetPasswordForEmail(email, { redirectTo: back }).then(function (r) {
+        btn.disabled = false;
+        if (r.error && /rate limit|too many|seconds/i.test(r.error.message || "")) return msg("Please wait a few minutes before asking for another email.", "err");
+        msg("If that email has an account, a reset link is on its way. Check your inbox and spam folder.", "ok");
+      });
+    });
+    if (rf) {
+      rf.hidden = true;
+      var note = document.createElement("p"); note.className = "form-msg"; note.id = "reset-wait"; note.textContent = "Checking your link…"; rf.parentNode.insertBefore(note, rf);
+      rf.addEventListener("submit", function (e) {
+        e.preventDefault();
+        var p1 = rf.elements.password.value, p2 = rf.elements.confirm.value;
+        if (p1.length < 8) return msg("Use a password of at least 8 characters.", "err");
+        if (p1 !== p2) return msg("The two passwords don’t match.", "err");
+        var btn = $("button[type=submit]", rf); btn.disabled = true; msg("Saving…", "");
+        sb.auth.updateUser({ password: p1 }).then(function (r) {
+          btn.disabled = false;
+          if (r.error) return msg(friendly(r.error), "err");
+          msg("Password updated. Taking you to your profile…", "ok");
+          setTimeout(function () { location.href = ROOT + "profile.html"; }, 1200);
+        });
+      });
+    }
+  }
+  function recoveryReady() {
+    var rf = $("#reset-form"); if (!rf) return;
+    var w = $("#reset-wait");
+    if (user) { rf.hidden = false; if (w) w.remove(); }
+    else if (w) { w.className = "form-msg err"; w.innerHTML = 'This reset link is invalid or has expired. <a href="' + ROOT + 'forgot.html">Ask for a new one</a>.'; }
+  }
+
   /* ---------- profile page ---------- */
   function profilePage() {
     var el = $("#profile-root"); if (!el) return;
@@ -209,16 +249,16 @@
     var b = e.target.closest && e.target.closest('[data-act="watchlist"]');
     if (b) { e.preventDefault(); if (!configured) { location.href = ROOT + "login.html"; return; } toggleWatchlist(b.getAttribute("data-id"), b); }
   });
-  wireForms();
+  wireForms(); wireRecovery();
   var ready = false;
   document.addEventListener("cv:render", function () { if (ready && user) { paintWatchlistBtns(); listPage(); } });   // titles refreshed from the database
-  if (!configured) { profilePage(); listPage(); adminPage(); return; }
+  if (!configured) { profilePage(); listPage(); adminPage(); recoveryReady(); return; }
 
   sb.auth.getSession().then(function (r) {
     user = r.data && r.data.session ? r.data.session.user : null;
-    if (!user) { syncPlan(); paintHeader(); profilePage(); listPage(); adminPage(); return; }
+    if (!user) { syncPlan(); paintHeader(); profilePage(); listPage(); adminPage(); recoveryReady(); return; }
     return Promise.all([loadProfile(), loadWatchlist()]).then(function () {
-      syncPlan(); paintHeader(); paintAdminLink(); paintWatchlistBtns(); recordHistory(); profilePage(); listPage(); adminPage(); ready = true;
+      syncPlan(); paintHeader(); paintAdminLink(); paintWatchlistBtns(); recordHistory(); profilePage(); listPage(); adminPage(); recoveryReady(); ready = true;
     });
   });
 })();

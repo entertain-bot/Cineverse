@@ -199,10 +199,7 @@
     document.title = t.title + " | CineVerse";
     var poster = t.image ? '<img src="' + esc(imgSrc(t.image)) + '" alt="' + esc(t.title) + ' poster" width="500" height="750" decoding="async">' : "";
     var bd = t.image ? '<div class="detail-bd" style="background-image:url(\'' + esc(imgSm(t.image, 185)).replace(/'/g, "%27") + '\')" aria-hidden="true"></div>' : "";
-    var eps = "";
-    if (t.type === "series") {
-      for (var n = 1; n <= 6; n++) eps += '<a class="ep" href="' + ROOT + "watch.html?id=" + encodeURIComponent(t.id) + '&ep=' + n + '"><span class="ep-n">' + (n < 10 ? "0" : "") + n + '</span><span>Episode ' + n + '<small>Details appear here</small></span><span class="ep-go">▶</span></a>';
-    }
+    var eps = t.type === "series" ? '<p class="meta">Loading episodes…</p>' : "";
     var more = CAT.filter(function (x) { return x.cat === t.cat && x.id !== t.id; }).slice(0, 4);
     el.innerHTML = bd +
       '<div class="kicker">' + esc(LABEL[t.cat]).toUpperCase() + " · " + (t.type === "series" ? "SERIES" : "FILM") + "</div>" +
@@ -212,9 +209,22 @@
       '<p class="lead">' + esc(t.synopsis) + '</p><div class="hero-buttons"><a class="btn primary" href="' + ROOT + "watch.html?id=" + encodeURIComponent(t.id) + '">▶ Watch now</a>' +
       '<button type="button" class="btn" data-act="watchlist" data-id="' + esc(t.id) + '">＋ Add to watchlist</button><a class="btn" href="' + ROOT + 'downloads.html">⬇ Download options</a></div>' +
       '<div class="notice">Playback and downloads will only be enabled for titles CineVerse is authorized to distribute.</div></div></section>' +
-      '<div class="two-col section"><section>' + (eps ? '<div class="section-head"><div><div class="kicker">SEASON 1</div><h2>Episodes</h2></div></div><div class="ep-list">' + eps + "</div>" : "") +
+      '<div class="two-col section"><section>' + (eps ? '<div class="section-head"><div><div class="kicker">SEASON 1</div><h2>Episodes</h2></div></div><div class="ep-list" id="ep-box">' + eps + "</div>" : "") +
       (more.length ? '<div class="section-head" style="margin-top:34px"><div><div class="kicker">KEEP EXPLORING</div><h2>More like this</h2></div></div><div class="title-grid more">' + more.map(card).join("") + "</div>" : "") +
       "</section><aside>" + adBlock("details-side", "rect", "Medium rectangle · 300 × 250") + adBlock("details-side-2", "rect", "Half page · 300 × 600") + "</aside></div>";
+    var box = $("#ep-box");
+    if (box) loadMedia(t.id).then(function (rows) {
+      box.innerHTML = rows.length ? rows.map(function (m) {
+        return '<a class="ep" href="' + ROOT + "watch.html?id=" + encodeURIComponent(t.id) + "&ep=" + m.ep + '"><span class="ep-n">' + (m.ep < 10 ? "0" : "") + m.ep + "</span><span>" + esc(m.name || "Episode " + m.ep) + '<small>Play episode</small></span><span class="ep-go">▶</span></a>';
+      }).join("") : '<p class="meta">Episodes will appear here once they are added.</p>';
+    });
+  }
+  var MEDIA = {};
+  function loadMedia(id) {
+    if (MEDIA[id]) return MEDIA[id];
+    if (!CFG_OK || !window.fetch) return (MEDIA[id] = Promise.resolve([]));
+    return (MEDIA[id] = fetch(CFG.url + "/rest/v1/media?select=ep,name,url&order=ep.asc&title_id=eq." + encodeURIComponent(id), { headers: { apikey: CFG.key } })
+      .then(function (r) { return r.ok ? r.json() : []; }).catch(function () { return []; }));
   }
   function adBlock(slot, kind, size) {
     if (!ADS_ON) return "";
@@ -225,20 +235,41 @@
   function watch(el) {
     var t = byId(param("id"));
     if (!t) return notFound(el);
+    if (el.querySelector("#player-box[data-ready]")) return;           // don't interrupt a video that is playing
     document.title = "Watching " + t.title + " | CineVerse";
-    el.setAttribute("data-title-id", t.id); el.setAttribute("data-ep", String(parseInt(param("ep") || "0", 10) || 0));
-    var ep = parseInt(param("ep") || "0", 10);
+    el.setAttribute("data-title-id", t.id);
+    var want = parseInt(param("ep") || "", 10);
+    el.setAttribute("data-ep", String(want > 0 ? want : 0));
     var up = CAT.filter(function (x) { return x.cat === t.cat && x.id !== t.id; }).slice(0, 4).map(function (x) {
       return '<a class="ep" href="' + ROOT + "watch.html?id=" + encodeURIComponent(x.id) + '"><span class="ep-n">▶</span><span>' + esc(x.title) + "<small>" + genreText(x) + "</small></span></a>";
     }).join("");
     el.innerHTML =
-      '<div class="kicker">NOW PLAYING' + (ep ? " · EPISODE " + ep : "") + '</div><h1 class="page-title">' + esc(t.title) + "</h1>" +
-      '<div class="watch-layout"><div><div class="player-placeholder hud">▶ &nbsp; Video player will be connected later' +
-      (ADS_ON ? '<!-- AD SLOT "player-preroll": video ad (VAST/IMA) --><div class="preroll" data-ad-slot="player-preroll"><span class="ad-tag">Ad</span> Pre-roll video ad · 0:15 <a href="' + ROOT + 'subscription.html">Skip with Premium ›</a></div>' : "") +
-      '</div><div class="player-bar"><span>00:00</span><div class="seek"><i></i></div><span>--:--</span><span class="pb-btns"><em>CC</em><em>1080p</em><em>⛶</em></span></div>' +
+      '<div class="kicker" id="now-kicker">NOW PLAYING</div><h1 class="page-title">' + esc(t.title) + "</h1>" +
+      '<div class="watch-layout"><div><div class="player-frame hud" id="player-box"><div class="player-msg"><b>▶</b><span>Loading…</span></div></div>' +
+      (ADS_ON ? '<!-- AD SLOT "player-preroll": video ad (VAST/IMA) --><div class="preroll" data-ad-slot="player-preroll"><span class="ad-tag">Ad</span> Video ad space <a href="' + ROOT + 'subscription.html">Skip ads with Premium ›</a></div>' : "") +
       '<p class="lead">' + esc(t.synopsis) + '</p><div class="hero-buttons"><a class="btn" href="' + ROOT + "details.html?id=" + encodeURIComponent(t.id) + '">ⓘ Title details</a><button type="button" class="btn" data-act="watchlist" data-id="' + esc(t.id) + '">＋ Add to watchlist</button></div>' +
       adBlock("watch-below", "leaderboard", "Leaderboard · 728 × 90") + "</div>" +
-      '<aside><div class="side-title">More ' + esc(CATNAME[t.cat]) + '</div><div class="ep-list">' + up + "</div>" + adBlock("watch-side", "rect", "Medium rectangle · 300 × 250") + "</aside></div>";
+      '<aside><div id="ep-side"></div><div class="side-title">More ' + esc(CATNAME[t.cat]) + '</div><div class="ep-list">' + up + "</div>" + adBlock("watch-side", "rect", "Medium rectangle · 300 × 250") + "</aside></div>";
+    loadMedia(t.id).then(function (rows) {
+      var box = $("#player-box"); if (!box) return;
+      var cur = null;
+      if (t.type === "series") { cur = rows.filter(function (m) { return m.ep === want; })[0] || rows[0] || null; }
+      else cur = rows.filter(function (m) { return m.ep === 0; })[0] || rows[0] || null;
+      if (t.type === "series" && rows.length) {
+        $("#ep-side").innerHTML = '<div class="side-title">Episodes</div><div class="ep-list">' + rows.map(function (m) {
+          return '<a class="ep' + (cur && m.ep === cur.ep ? " now" : "") + '" href="' + ROOT + "watch.html?id=" + encodeURIComponent(t.id) + "&ep=" + m.ep + '"><span class="ep-n">' + (m.ep < 10 ? "0" : "") + m.ep + "</span><span>" + esc(m.name || "Episode " + m.ep) + "</span></a>";
+        }).join("") + "</div>";
+      }
+      if (cur) {
+        $("#now-kicker").textContent = "NOW PLAYING" + (t.type === "series" ? " · EPISODE " + cur.ep : "");
+        el.setAttribute("data-ep", String(cur.ep));
+        box.setAttribute("data-ready", "1");
+        var go = function () { window.CVPlayer.mount(box, cur.url, { title: t.title, poster: t.image ? imgSm(t.image, 500) : "" }); };
+        if (window.CVPlayer) go(); else loadScript(ROOT + "player.js", go);
+      } else {
+        box.innerHTML = '<div class="player-msg"><b>▶</b><span>This title isn’t available to watch yet.<br><small>Check back soon.</small></span></div>';
+      }
+    });
   }
 
   window.CVUI = { card: card, grid: grid, byId: byId, esc: esc, genreText: genreText, ROOT: ROOT };
@@ -279,7 +310,7 @@
     var go = function () { loadScript(ROOT + "account.js"); };
     if (CFG_OK && !window.supabase) loadScript("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js", go); else go();
   }
-  var urgent = /^(login|register|profile|watchlist|admin|details|watch)\.html$/.test(PAGE);
+  var urgent = /^(login|register|forgot|reset|profile|watchlist|admin|details|watch)\.html$/.test(PAGE);
   if (urgent || document.readyState === "complete") boot();
   else window.addEventListener("load", function () { setTimeout(boot, 50); });
 })();
